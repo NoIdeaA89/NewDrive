@@ -26,18 +26,6 @@ Clon simplificado de Google Drive desarrollado para el **Taller 2** de Cloud Com
 | Cola y almacenamiento | SQS y S3 sobre LocalStack |
 | Contenedores | Docker Compose |
 
-## Arquitectura del sistema
-
-```mermaid
-flowchart LR
-    U([Usuario]) --> F[frontend<br/>React + Vite :5173]
-    F -- "/api (proxy)" --> A[api<br/>Express :4000]
-    A --> P[(postgres)]
-    A --> LS[localstack :4566<br/>S3 + SQS]
-    W[worker] --> LS
-    W --> P
-```
-
 | Servicio | Función |
 |---|---|
 | `frontend` | Aplicación React servida por Vite; reenvía `/api` a la API. |
