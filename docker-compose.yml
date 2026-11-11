@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: drive
+      POSTGRES_PASSWORD: drive
+      POSTGRES_DB: drive
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drive"]
+      interval: 3s
+      retries: 20
+
+  localstack:
+    image: localstack/localstack:3
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3,sqs
+
+  api:
+    build: ./backend
+    command: npx tsx src/server.ts
+    environment: &backend-env
+      DATABASE_URL: postgres://drive:drive@postgres:5432/drive
+      AWS_ENDPOINT: http://localstack:4566
+      JWT_SECRET: cambia-esto
+      PORT: 4000
+    volumes:
+      - uploads:/tmp/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    ports:
+      - "4000:4000"
+
+  worker:
+    build: ./backend
+    command: npx tsx src/workers/upload.worker.ts
+    environment: *backend-env
+    volumes:
+      - uploads:/tmp/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_URL: http://api:4000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  uploads:
