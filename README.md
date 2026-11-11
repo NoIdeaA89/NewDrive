@@ -1,4 +1,4 @@
-# Drive Clone
+# NewDrive
 
 Clon simplificado de Google Drive desarrollado para el **Taller 2** de Cloud Computing. El objetivo es que varios usuarios puedan subir, organizar, descargar y compartir archivos, usando un bucket S3 simulado con LocalStack y una cola para procesar las cargas.
 
