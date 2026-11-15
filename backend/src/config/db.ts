@@ -16,7 +16,7 @@ export async function initDb(): Promise<void> {
     CREATE TABLE IF NOT EXISTS nodes (
       id SERIAL PRIMARY KEY,
       owner_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      parent_id INT REFERENCES nodes(id) ON DELETE RESTRICT,
+      parent_id INT REFERENCES nodes(id) ON DELETE CASCADE,
       type TEXT NOT NULL CHECK (type IN ('file','folder')),
       name TEXT NOT NULL,
       s3_key TEXT,
@@ -31,5 +31,39 @@ export async function initDb(): Promise<void> {
       role TEXT NOT NULL CHECK (role IN ('read','edit')),
       PRIMARY KEY (node_id, user_id)
     );
+  `);
+
+  await query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'nodes'::regclass
+          AND conname = 'nodes_parent_id_fkey'
+          AND confdeltype <> 'c'
+      ) THEN
+        ALTER TABLE nodes DROP CONSTRAINT nodes_parent_id_fkey;
+      END IF;
+
+      IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'nodes'::regclass
+          AND conname = 'nodes_parent_id_fkey'
+          AND confdeltype = 'c'
+      ) THEN
+        ALTER TABLE nodes
+          ADD CONSTRAINT nodes_parent_id_fkey
+          FOREIGN KEY (parent_id) REFERENCES nodes(id) ON DELETE CASCADE;
+      END IF;
+    END
+    $$;
+  `);
+
+  await query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS nodes_owner_parent_name_unique_idx
+    ON nodes (owner_id, parent_id, name) NULLS NOT DISTINCT
+    WHERE NOT (type = 'file' AND status = 'error');
   `);
 }
