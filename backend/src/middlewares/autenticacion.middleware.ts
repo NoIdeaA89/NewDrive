@@ -22,11 +22,14 @@ export const autenticarUsuario: RequestHandler = (solicitud, respuesta, siguient
     || typeof afirmaciones.userId !== 'number'
     || !Number.isInteger(afirmaciones.userId)
     || afirmaciones.userId <= 0
+    || typeof afirmaciones.username !== 'string'
+    || !afirmaciones.username.trim()
   ) {
     respuesta.status(401).json({ error: 'El token de autenticación no identifica a un usuario.' });
     return;
   }
 
-  respuesta.locals.usuarioId = afirmaciones.userId;
+  respuesta.locals.userId = afirmaciones.userId;
+  respuesta.locals.username = afirmaciones.username;
   siguiente();
 };

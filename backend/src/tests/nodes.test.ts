@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import express from 'express';
 import jwt from 'jsonwebtoken';
+import app from '../app.js';
 
 interface NodoPrueba {
   id: number;
@@ -47,16 +47,18 @@ jest.mock('../repositories/nodes.repository.js', () => {
   };
 });
 
-import rutasNodos from '../routes/nodes.routes.js';
-
 const repositorio = jest.requireMock('../repositories/nodes.repository.js') as {
   nodos: NodoPrueba[];
   limpiarNodos(): void;
 };
 
-const aplicacion = express();
-aplicacion.use(express.json());
-aplicacion.use('/api/nodes', rutasNodos);
+const aplicacion = app;
+aplicacion.get('/api/test-session', (_solicitud, respuesta) => {
+  respuesta.json({
+    userId: respuesta.locals.userId,
+    username: respuesta.locals.username,
+  });
+});
 
 let servidor: ReturnType<typeof aplicacion.listen>;
 let urlNodos: string;
@@ -91,6 +93,14 @@ function crearToken(idUsuario: number): string {
   return jwt.sign({ userId: idUsuario, username: `usuario-${idUsuario}` }, 'secreto-de-prueba');
 }
 
+function crearTokenExpirado(): string {
+  return jwt.sign(
+    { userId: 1, username: 'usuario-1' },
+    'secreto-de-prueba',
+    { expiresIn: -1 },
+  );
+}
+
 async function solicitarCrearNodo(
   token: string | null,
   datos: Record<string, unknown>,
@@ -109,6 +119,70 @@ describe('API de nodos', () => {
   it('requiere un JWT para crear nodos', async () => {
     const respuesta = await solicitarCrearNodo(null, { name: 'Documentos', type: 'folder' });
     expect(respuesta.status).toBe(401);
+  });
+
+  it('rechaza tokens inválidos y expirados', async () => {
+    const datos = { name: 'Documentos', type: 'folder' };
+    expect((await solicitarCrearNodo('token-invalido', datos)).status).toBe(401);
+    expect((await solicitarCrearNodo(crearTokenExpirado(), datos)).status).toBe(401);
+  });
+
+  it('responde 200 en el health check público', async () => {
+    const respuesta = await fetch(urlNodos.replace('/api/nodes', '/api/health'));
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toEqual({ status: 'ok' });
+  });
+
+  it('entrega userId y username del JWT al controlador', async () => {
+    const respuesta = await fetch(urlNodos.replace('/api/nodes', '/api/test-session'), {
+      headers: { authorization: `Bearer ${crearToken(7)}` },
+    });
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toEqual({ userId: 7, username: 'usuario-7' });
+  });
+
+  it('responde 400 cuando el cuerpo JSON está mal formado', async () => {
+    const respuesta = await fetch(urlNodos, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${crearToken(1)}`,
+        'content-type': 'application/json',
+      },
+      body: '{"name":',
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toEqual({ error: 'El cuerpo de la solicitud no es válido.' });
+  });
+
+  it('responde 401 antes de analizar el cuerpo de una ruta protegida', async () => {
+    const respuesta = await fetch(urlNodos, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{',
+    });
+
+    expect(respuesta.status).toBe(401);
+  });
+
+  it('responde 413 cuando el cuerpo supera el límite configurado', async () => {
+    const contenido = JSON.stringify({
+      name: 'x'.repeat(101 * 1024),
+      type: 'file',
+    });
+    const respuesta = await fetch(urlNodos, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${crearToken(1)}`,
+        'content-type': 'application/json',
+      },
+      body: contenido,
+    });
+
+    expect(respuesta.status).toBe(413);
+    expect(await respuesta.json()).toEqual({
+      error: 'El tamaño de la solicitud excede el límite permitido.',
+    });
   });
 
   it('responde 409 por nombres duplicados en la raíz y en la misma carpeta', async () => {

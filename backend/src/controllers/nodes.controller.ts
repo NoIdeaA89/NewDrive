@@ -52,7 +52,7 @@ export const crear: RequestHandler = async (solicitud, respuesta, siguiente) => 
   }
 
   try {
-    const nodo = await crearNodo({ ...datos, ownerId: respuesta.locals.usuarioId });
+    const nodo = await crearNodo({ ...datos, ownerId: respuesta.locals.userId });
     respuesta.status(201).json({ node: nodo });
   } catch (fallo) {
     if (fallo instanceof NombreNodoDuplicadoError) {
