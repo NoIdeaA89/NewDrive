@@ -1,38 +1,24 @@
-import { useEffect, useState } from 'react';
-
-type Estado = 'cargando' | 'ok' | 'error';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import './App.css';
+import { RutaProtegida } from './components/RutaProtegida';
+import { ProveedorSesion } from './context/SesionContext';
+import { InicioPage } from './pages/InicioPage';
+import { LoginPage } from './pages/LoginPage';
 
 function App() {
-  const [estado, setEstado] = useState<Estado>('cargando');
-  const [detalle, setDetalle] = useState('');
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setDetalle(JSON.stringify(await res.json()));
-        setEstado('ok');
-      })
-      .catch((e: Error) => {
-        setDetalle(e.message);
-        setEstado('error');
-      });
-  }, []);
-
   return (
-    <div style={{ fontFamily: 'sans-serif', padding: 24 }}>
-      <h1>New Drive</h1>
-      <p>
-        Conexión con la API:{' '}
-        <strong>
-          {estado === 'cargando' && 'comprobando...'}
-          {estado === 'ok' && '✅ conectada'}
-          {estado === 'error' && '❌ sin conexión'}
-        </strong>
-      </p>
-      {detalle && <pre>{detalle}</pre>}
-    </div>
+    <ProveedorSesion>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<RutaProtegida />}>
+            <Route path="/" element={<InicioPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </ProveedorSesion>
   );
 }
 
-export default App
+export default App;

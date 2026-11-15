@@ -46,6 +46,10 @@ La API ofrece registro e inicio de sesión con nombre de usuario:
 
 Ambos endpoints reciben `{ "username": "...", "password": "..." }`. Las contraseñas se guardan usando bcrypt; los JWT expiran después de una hora. Configura `JWT_SECRET` con un valor secreto y único fuera del entorno local.
 
+Después de crear las tablas, la API ejecuta `backend/src/seed.ts`. Inserta las cuentas `demo-ana` (`DemoAna123!`) y `demo-luis` (`DemoLuis123!`), además de carpetas de ejemplo; las contraseñas se guardan con bcrypt. La carga es idempotente y el backend registra `Datos de prueba cargados correctamente.` al finalizar.
+
+La base PostgreSQL conserva su volumen entre reinicios. Para borrar todos los datos de prueba y empezar desde cero, ejecuta `docker compose down -v` y luego `docker compose up --build`; esto elimina todo el contenido de la base y del volumen de subidas.
+
 ## Arquitectura del software
 
 ### Backend
