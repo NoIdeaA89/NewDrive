@@ -8,7 +8,7 @@ export const env = {
   port: Number(process.env.PORT) || 4000,
   databaseUrl: required('DATABASE_URL'),
   awsEndpoint: required('AWS_ENDPOINT'),
-  jwtSecret: required('JWT_SECRET', 'dev-secret'),
+  secretoJwt: required('JWT_SECRET'),
   bucket: 'drive-bucket',
   queueName: 'upload-queue',
   uploadDir: '/tmp/uploads',

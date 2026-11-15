@@ -35,6 +35,17 @@ Clon simplificado de Google Drive desarrollado para el **Taller 2** de Cloud Com
 | `localstack` | Emula S3 (almacenamiento) y SQS (cola) de AWS. |
 | volumen `uploads` | Carpeta temporal compartida entre `api` y `worker`. |
 
+### Autenticación
+
+La API ofrece registro e inicio de sesión con nombre de usuario:
+
+| Método | Endpoint | Respuesta |
+|---|---|---|
+| `POST` | `/api/auth/register` | `201` con `{ "user": { "id", "username" } }`; `409` si el nombre ya existe. |
+| `POST` | `/api/auth/login` | `200` con `{ "token", "expiresIn": 3600 }`; `401` si las credenciales no son válidas. |
+
+Ambos endpoints reciben `{ "username": "...", "password": "..." }`. Las contraseñas se guardan usando bcrypt; los JWT expiran después de una hora. Configura `JWT_SECRET` con un valor secreto y único fuera del entorno local.
+
 ## Arquitectura del software
 
 ### Backend
@@ -99,4 +110,11 @@ Para detener los servicios y borrar los datos:
 
 ```bash
 docker compose down -v
+```
+
+Para ejecutar las pruebas de autenticación:
+
+```bash
+cd backend
+npm test
 ```
