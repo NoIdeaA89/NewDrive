@@ -1,0 +1,88 @@
+import axios from 'axios';
+import { useState, type FormEvent } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useSesion } from '../context/useSesion';
+
+interface EstadoUbicacion {
+  desde?: {
+    pathname?: string;
+    search?: string;
+    hash?: string;
+  };
+}
+
+function obtenerMensajeError(error: unknown): string {
+  if (axios.isAxiosError<{ error?: string }>(error)) {
+    return error.response?.data?.error ?? 'No se pudo conectar con el servidor.';
+  }
+  return 'Ocurrió un error al iniciar sesión.';
+}
+
+export function LoginPage() {
+  const { sesion, iniciarSesion } = useSesion();
+  const ubicacion = useLocation();
+  const navegar = useNavigate();
+  const [nombreUsuario, setNombreUsuario] = useState('');
+  const [contrasena, setContrasena] = useState('');
+  const [mensajeError, setMensajeError] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  if (sesion) return <Navigate to="/" replace />;
+
+  async function enviarFormulario(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setMensajeError('');
+    setCargando(true);
+
+    try {
+      await iniciarSesion(nombreUsuario, contrasena);
+      const estado = ubicacion.state as EstadoUbicacion | null;
+      const destino = estado?.desde;
+      navegar(destino ? `${destino.pathname ?? '/'}${destino.search ?? ''}${destino.hash ?? ''}` : '/', {
+        replace: true,
+      });
+    } catch (error) {
+      setMensajeError(obtenerMensajeError(error));
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  return (
+    <main className="pagina-acceso">
+      <section className="tarjeta-acceso">
+        <div className="marca-acceso" aria-hidden="true">N</div>
+        <p className="etiqueta">NEWDRIVE</p>
+        <h1>Iniciar sesión</h1>
+        <p className="descripcion-acceso">Ingresa tus credenciales para acceder a tu espacio.</p>
+
+        <form className="formulario-acceso" onSubmit={enviarFormulario}>
+          <label htmlFor="nombreUsuario">Nombre de usuario</label>
+          <input
+            autoComplete="username"
+            id="nombreUsuario"
+            onChange={(evento) => setNombreUsuario(evento.target.value)}
+            required
+            value={nombreUsuario}
+          />
+
+          <label htmlFor="contrasena">Contraseña</label>
+          <input
+            autoComplete="current-password"
+            id="contrasena"
+            onChange={(evento) => setContrasena(evento.target.value)}
+            required
+            type="password"
+            value={contrasena}
+          />
+
+          {mensajeError && <p className="mensaje-error" role="alert">{mensajeError}</p>}
+
+          <button className="boton-principal" disabled={cargando} type="submit">
+            {cargando ? 'Ingresando…' : 'Ingresar'}
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}
