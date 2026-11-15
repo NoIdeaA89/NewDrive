@@ -9,7 +9,7 @@ module.exports = {
     },
   }),
   testEnvironment: 'node',
-  setupFiles: ['<rootDir>/src/tests/setup-env.ts'],
+  setupFiles: ['<rootDir>/src/tests/setupEnv.ts'],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
