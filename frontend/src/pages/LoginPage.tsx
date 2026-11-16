@@ -1,9 +1,10 @@
 import axios from 'axios';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSesion } from '../context/useSesion';
 
 interface EstadoUbicacion {
+  aviso?: string;
   desde?: {
     pathname?: string;
     search?: string;
@@ -21,6 +22,7 @@ function obtenerMensajeError(error: unknown): string {
 export function LoginPage() {
   const { sesion, iniciarSesion } = useSesion();
   const ubicacion = useLocation();
+  const estadoUbicacion = ubicacion.state as EstadoUbicacion | null;
   const navegar = useNavigate();
   const [nombreUsuario, setNombreUsuario] = useState('');
   const [contrasena, setContrasena] = useState('');
@@ -36,8 +38,7 @@ export function LoginPage() {
 
     try {
       await iniciarSesion(nombreUsuario, contrasena);
-      const estado = ubicacion.state as EstadoUbicacion | null;
-      const destino = estado?.desde;
+      const destino = estadoUbicacion?.desde;
       navegar(destino ? `${destino.pathname ?? '/'}${destino.search ?? ''}${destino.hash ?? ''}` : '/', {
         replace: true,
       });
@@ -55,6 +56,12 @@ export function LoginPage() {
         <p className="etiqueta">NEWDRIVE</p>
         <h1>Iniciar sesión</h1>
         <p className="descripcion-acceso">Ingresa tus credenciales para acceder a tu espacio.</p>
+
+        {estadoUbicacion?.aviso && (
+          <p className="mensaje-exito" role="status">
+            {estadoUbicacion.aviso}
+          </p>
+        )}
 
         <form className="formulario-acceso" onSubmit={enviarFormulario}>
           <label htmlFor="nombreUsuario">Nombre de usuario</label>
@@ -82,6 +89,10 @@ export function LoginPage() {
             {cargando ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>
+
+        <p className="enlace-acceso">
+          ¿Aún no tienes una cuenta? <Link to="/registro">Crear cuenta</Link>
+        </p>
       </section>
     </main>
   );
