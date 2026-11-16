@@ -4,6 +4,7 @@ import { RutaProtegida } from './components/RutaProtegida';
 import { ProveedorSesion } from './context/SesionContext';
 import { InicioPage } from './pages/InicioPage';
 import { LoginPage } from './pages/LoginPage';
+import { RegistroPage } from './pages/RegistroPage';
 
 function App() {
   return (
@@ -11,6 +12,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/registro" element={<RegistroPage />} />
           <Route element={<RutaProtegida />}>
             <Route path="/" element={<InicioPage />} />
           </Route>

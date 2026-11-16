@@ -114,6 +114,24 @@
   font-size: 14px;
 }
 
+.mensaje-exito {
+  margin: 0 0 16px;
+  color: #237a4b;
+  font-size: 14px;
+}
+
+.enlace-acceso {
+  margin: 22px 0 0;
+  color: var(--color-texto-suave);
+  font-size: 14px;
+  text-align: center;
+}
+
+.enlace-acceso a {
+  color: var(--color-primario);
+  font-weight: 650;
+}
+
 .pagina-inicio {
   min-height: 100vh;
 }
