@@ -207,3 +207,39 @@
     gap: 8px;
   }
 }
+.drive-layout { display:grid; grid-template-columns:220px minmax(0,1fr); min-height:calc(100vh - 76px); }
+.drive-sidebar { padding:24px 18px; border-right:1px solid var(--color-borde); background:#fff; }
+.drive-sidebar > button { display:block; width:100%; text-align:left; border:0; border-radius:10px; background:transparent; padding:14px; color:#43516b; margin:6px 0; }
+.drive-sidebar .nav-active { background:#eaf0ff; color:var(--color-primario); font-weight:700; }
+.sidebar-note { color:#718098; font-size:13px; line-height:1.7; padding:20px 12px; }
+.drive-content { padding:32px clamp(18px,4vw,56px); min-width:0; background:#f7f9fc; }
+.drive-content.dragging { outline:3px dashed var(--color-primario); outline-offset:-12px; background:#edf2ff; }
+.drive-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.drive-heading .etiqueta { margin:0 0 10px; }
+.drive-heading h1 { margin:0; font-size:30px; color:#172033; overflow-wrap:anywhere; }
+.drive-actions { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.drive-actions .boton-principal,.dialog-actions .boton-principal { margin:0; }
+.breadcrumbs { padding:26px 0; font-size:13px; color:#6a7890; }
+.breadcrumbs button { border:0; background:transparent; color:inherit; padding:4px; }
+.file-table { overflow-x:auto; border:1px solid var(--color-borde); border-radius:14px; background:#fff; }
+.file-table table { width:100%; border-collapse:collapse; text-align:left; font-size:14px; }
+.file-table th { padding:15px 18px; color:#6d7890; font-size:12px; font-weight:600; background:#fcfdff; white-space:nowrap; }
+.file-table td { padding:16px 18px; border-top:1px solid #edf0f5; }
+.file-name { border:0; background:transparent; text-align:left; font-weight:600; color:#25334b; overflow-wrap:anywhere; min-width:120px; }
+.file-name span { margin-right:9px; font-size:21px; }
+.row-actions { display:flex; gap:9px; flex-wrap:wrap; }
+.row-actions button,.share-row button { border:0; background:transparent; color:var(--color-primario); font-size:12px; padding:5px 0; }
+.status { font-size:12px; white-space:nowrap; color:#52637a; }
+.status-pending { color:#946000; }.status-error { color:#bd2c3b; }
+.drive-empty { text-align:center; color:#718098; padding:70px 12px; }
+.drive-empty > div { font-size:48px; }.drive-empty h2 { color:#34415a; font-size:20px; }
+.read-note { color:#52637a; font-size:14px; }
+.transfers { margin-top:30px; padding:20px; background:#fff; border:1px solid var(--color-borde); border-radius:14px; }
+.transfers h2 { font-size:17px; }.transfer { display:flex; align-items:center; justify-content:space-between; padding:12px 0; gap:16px; }
+.transfer > div { min-width:0; }.transfer strong { overflow-wrap:anywhere; font-size:14px; }.transfer p { font-size:12px; color:#718098; margin:7px 0; }.transfer progress { max-width:100%; width:260px; accent-color:var(--color-primario); }
+.modal-backdrop { position:fixed; inset:0; background:#17203370; display:grid; place-items:center; padding:20px; z-index:10; }
+.drive-dialog { background:#fff; border-radius:18px; padding:28px; width:min(100%,460px); max-height:90vh; overflow:auto; box-shadow:0 25px 70px #17203330; }
+.drive-dialog h2 { font-size:21px; overflow-wrap:anywhere; }.drive-dialog label { display:block; font-size:14px; margin:15px 0 8px; }
+.drive-dialog input,.drive-dialog select { width:100%; border:1px solid var(--color-borde); border-radius:8px; padding:11px; }
+.drive-dialog p { font-size:14px; line-height:1.6; color:#66748c; }.dialog-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:24px; }.share-row { display:flex; justify-content:space-between; gap:15px; font-size:13px; padding:10px 0; }
+@media (max-width:800px) { .drive-layout { grid-template-columns:1fr; }.drive-sidebar { display:flex; gap:10px; padding:10px 18px; border-right:0; border-bottom:1px solid var(--color-borde); }.drive-sidebar .etiqueta,.sidebar-note { display:none; }.drive-sidebar > button { width:auto; }.drive-heading { align-items:flex-start; flex-direction:column; }.drive-content { padding-top:22px; }.barra-superior { padding:0 18px; }.usuario-activo { gap:8px; } }
