@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from 'express';
+import { DriveError } from '../services/drive.service.js';
 
 interface ErrorHttp extends Error {
   type?: unknown;
@@ -16,6 +17,14 @@ export const manejarErrores: ErrorRequestHandler = (fallo, _solicitud, respuesta
   }
 
   if (esErrorHttp(fallo)) {
+    if (fallo instanceof DriveError) {
+      respuesta.status(fallo.status).json({error: fallo.message});
+      return;
+    }
+    if (fallo.code === '23505') {
+      respuesta.status(409).json({error: 'Ya existe un archivo o carpeta con ese nombre.'});
+      return;
+    }
     if (fallo.type === 'entity.parse.failed') {
       respuesta.status(400).json({ error: 'El cuerpo de la solicitud no es válido.' });
       return;

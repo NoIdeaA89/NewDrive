@@ -25,7 +25,7 @@ interface NuevoNodo {
 export async function buscarCarpetaPropietaria(id: number, ownerId: number): Promise<boolean> {
   const resultado = await query(
     `SELECT 1 FROM nodes
-     WHERE id = $1 AND owner_id = $2 AND type = 'folder'`,
+     WHERE id = $1 AND owner_id = $2 AND type = 'folder' AND status <> 'trashed'`,
     [id, ownerId],
   );
   return resultado.rowCount === 1;

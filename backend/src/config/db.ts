@@ -62,8 +62,9 @@ export async function initDb(): Promise<void> {
   `);
 
   await query(`
-    CREATE UNIQUE INDEX IF NOT EXISTS nodes_owner_parent_name_unique_idx
+    DROP INDEX IF EXISTS nodes_owner_parent_name_unique_idx;
+    CREATE UNIQUE INDEX nodes_owner_parent_name_unique_idx
     ON nodes (owner_id, parent_id, name) NULLS NOT DISTINCT
-    WHERE NOT (type = 'file' AND status = 'error');
+    WHERE status <> 'trashed' AND NOT (type = 'file' AND status = 'error');
   `);
 }
