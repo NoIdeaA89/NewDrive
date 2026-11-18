@@ -30,7 +30,7 @@ Clon simplificado de Google Drive desarrollado para el **Taller 2** de Cloud Com
 |---|---|
 | `frontend` | Aplicación React servida por Vite; reenvía `/api` a la API. |
 | `api` | API REST en Express. |
-| `worker` | Proceso independiente que consumirá la cola de subidas. |
+| `worker` | Consume SQS, sube archivos temporales a S3 y actualiza su estado. |
 | `postgres` | Base de datos relacional. |
 | `localstack` | Emula S3 (almacenamiento) y SQS (cola) de AWS. |
 | volumen `uploads` | Carpeta temporal compartida entre `api` y `worker`. |
@@ -92,7 +92,7 @@ flowchart TB
 |---|---|---|
 | `frontend` | `node:22-slim` | 5173 |
 | `api` | `node:22-slim` | 4000 |
-| `worker` | `node:24-alpine` (misma imagen que `api`) | — |
+| `worker` | `node:22-slim` (mismo Dockerfile que `api`) | — |
 | `postgres` | `postgres:16` | interno |
 | `localstack` | `localstack/localstack:3` | 4566 |
 
@@ -122,3 +122,53 @@ Para ejecutar las pruebas de autenticación:
 cd backend
 npm test
 ```
+
+## Uso del taller
+
+Abre http://localhost:5173 e inicia sesión con `demo-ana` / `DemoAna123!`
+o `demo-luis` / `DemoLuis123!`. También puedes registrar otras cuentas.
+
+- **Mis archivos** permite navegar carpetas, crear directorios y seleccionar varios archivos o arrastrarlos a la pantalla.
+- Cada archivo admite hasta 500 MiB. La lista de cargas muestra el progreso y permite cancelar durante la transferencia o mientras el worker lo procesa.
+- Una vez listo, puedes descargar el archivo, renombrarlo o eliminarlo. Eliminar una carpeta elimina también su contenido.
+- **Compartir** busca el nombre de usuario exacto y permite dar lectura o edición, cambiar el permiso y quitar el acceso. Solo el propietario administra los accesos.
+- **Compartidos conmigo** muestra los elementos recibidos. Los permisos de una carpeta se heredan en sus descendientes; edición permite crear contenido, renombrar y eliminar. El contenido creado dentro de una carpeta compartida pertenece al dueño de esa carpeta.
+
+La transferencia usa dos pasos: la API reserva un nodo pendiente y recibe su contenido en el volumen temporal; luego publica un mensaje en SQS. El worker sube los bytes a S3 y cambia el nodo a `ready`. La cancelación elimina lógicamente el nodo y borra su objeto de S3; el worker descarta mensajes de nodos eliminados y limpia los temporales. Si S3 falla, se reintenta hasta tres veces antes de marcar la carga como `error`.
+
+### API de archivos
+
+Todas estas rutas requieren `Authorization: Bearer <token>`.
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/api/drive?parentId=ID` | Lista una carpeta; sin parentId, lista la raíz propia. |
+| GET | `/api/drive?shared=true` | Elementos compartidos directamente con el usuario. |
+| POST | `/api/drive` | Crea `{name, type: "folder" o "file", parentId: null o ID}`. |
+| GET | `/api/drive/:id` | Consulta metadatos y estado. |
+| PUT | `/api/drive/:id/content` | Envía un archivo como multipart, campo `file`; responde 202. |
+| GET | `/api/drive/:id/download` | Descarga el contenido listo desde S3. |
+| PATCH | `/api/drive/:id` | Renombra con `{name}`. |
+| DELETE | `/api/drive/:id` | Elimina o cancela el elemento y sus descendientes. |
+| GET | `/api/drive/:id/shares` | Lista accesos directos; solo propietario. |
+| PUT | `/api/drive/:id/shares` | Comparte o cambia acceso con `{username, role: "read" o "edit"}`. |
+| DELETE | `/api/drive/:id/shares/:username` | Revoca un acceso directo. |
+
+La ruta previa `POST /api/nodes` se conserva por compatibilidad. La interfaz usa `/api/drive` para el flujo completo.
+
+### Verificación con Docker
+
+```bash
+docker compose up -d --build --wait
+docker compose exec -T api npm run typecheck
+docker compose exec -T api npm test -- --runInBand
+docker compose exec -T frontend npm run build
+docker compose exec -T frontend npm run lint
+node scripts/smoke.mjs
+```
+
+La prueba de integración necesita Node.js 22 o superior en el host y los contenedores listos. Usa las dos cuentas demo y limpia sus propios datos de prueba. Comprueba almacenamiento real en S3, cola, descarga de bytes, aislamiento entre usuarios, permisos heredados, edición, revocación, nombres duplicados y cancelación durante una transferencia HTTP abierta.
+
+Para detener sin borrar los volúmenes: `docker compose down`. El comando `docker compose down -v` elimina los datos de los volúmenes.
+
+La imagen comunitaria de LocalStack usada aquí mantiene S3 y SQS en memoria: reiniciarla pierde los objetos y los mensajes, aunque PostgreSQL conserve sus metadatos. Para la demostración, mantén LocalStack encendido; si quieres reiniciar todo desde cero, usa `docker compose down -v` (elimina los datos) y vuelve a levantar el proyecto.
