@@ -1,0 +1,28 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.6px;
+  color: #0f172a;
+}
+.brand-symbol {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: white;
+  background: #0f172a;
+  border-radius: 9px;
+}
+.brand-symbol > span {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #60a5fa;
+  border-radius: 1px;
+  left: 16px;
+  top: 17px;
+}
