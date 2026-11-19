@@ -2,6 +2,8 @@ import axios from 'axios';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSesion } from '../context/useSesion';
+import { AuthLayout } from '../components/AuthLayout';
+import { Icon } from '../components/Icon';
 
 interface EstadoUbicacion {
   aviso?: string;
@@ -50,10 +52,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="pagina-acceso">
-      <section className="tarjeta-acceso">
-        <div className="marca-acceso" aria-hidden="true">N</div>
-        <p className="etiqueta">NEWDRIVE</p>
+    <AuthLayout>
         <h1>Iniciar sesión</h1>
         <p className="descripcion-acceso">Ingresa tus credenciales para acceder a tu espacio.</p>
 
@@ -70,6 +69,7 @@ export function LoginPage() {
             id="nombreUsuario"
             onChange={(evento) => setNombreUsuario(evento.target.value)}
             required
+            placeholder="Tu nombre de usuario"
             value={nombreUsuario}
           />
 
@@ -80,20 +80,20 @@ export function LoginPage() {
             onChange={(evento) => setContrasena(evento.target.value)}
             required
             type="password"
+            placeholder="Tu contraseña"
             value={contrasena}
           />
 
           {mensajeError && <p className="mensaje-error" role="alert">{mensajeError}</p>}
 
           <button className="boton-principal" disabled={cargando} type="submit">
-            {cargando ? 'Ingresando…' : 'Ingresar'}
+            {cargando ? 'Ingresando…' : 'Ingresar'} <Icon name="arrow" />
           </button>
         </form>
 
         <p className="enlace-acceso">
           ¿Aún no tienes una cuenta? <Link to="/registro">Crear cuenta</Link>
         </p>
-      </section>
-    </main>
+    </AuthLayout>
   );
 }

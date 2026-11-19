@@ -2,6 +2,8 @@ import axios from 'axios';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import { AuthLayout } from '../components/AuthLayout';
+import { Icon } from '../components/Icon';
 
 function obtenerMensajeError(error: unknown): string {
   if (axios.isAxiosError<{ error?: string }>(error)) {
@@ -50,10 +52,7 @@ export function RegistroPage() {
   }
 
   return (
-    <main className="pagina-acceso">
-      <section className="tarjeta-acceso">
-        <div className="marca-acceso" aria-hidden="true">N</div>
-        <p className="etiqueta">NEWDRIVE</p>
+    <AuthLayout>
         <h1>Crear cuenta</h1>
         <p className="descripcion-acceso">Regístrate para acceder a tu espacio.</p>
 
@@ -62,6 +61,7 @@ export function RegistroPage() {
           <input
             autoComplete="username"
             id="nombreUsuario"
+            placeholder="Elige un nombre de usuario"
             onChange={(evento) => setNombreUsuario(evento.target.value)}
             value={nombreUsuario}
           />
@@ -72,20 +72,20 @@ export function RegistroPage() {
             id="contrasena"
             onChange={(evento) => setContrasena(evento.target.value)}
             type="password"
+            placeholder="Crea tu contraseña"
             value={contrasena}
           />
 
           {mensajeError && <p className="mensaje-error" role="alert">{mensajeError}</p>}
 
           <button className="boton-principal" disabled={cargando} type="submit">
-            {cargando ? 'Creando cuenta…' : 'Registrarme'}
+            {cargando ? 'Creando cuenta…' : 'Registrarme'} <Icon name="arrow" />
           </button>
         </form>
 
         <p className="enlace-acceso">
           ¿Ya tienes una cuenta? <Link to="/login">Iniciar sesión</Link>
         </p>
-      </section>
-    </main>
+    </AuthLayout>
   );
 }
