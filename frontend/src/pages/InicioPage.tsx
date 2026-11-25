@@ -35,6 +35,8 @@ export function InicioPage() {
   const [inheritedShares, setInheritedShares] = useState<
     { username: string; role: "read" | "edit"; sourceName: string }[]
   >([]);
+  const peopleWithAccess = new Map(inheritedShares.map(({ username, role }) => [username, { username, role: String(role), direct: false }]));
+  for (const share of shares) peopleWithAccess.set(share.username, { ...share, direct: true });
   const [busy, setBusy] = useState(false);
   const [sharesLoading, setSharesLoading] = useState(false);
   const [transfersOpen, setTransfersOpen] = useState(true);
@@ -112,11 +114,10 @@ export function InicioPage() {
     setBusy(true);
     await drive.action(async () => {
       await api.put(`/drive/${id}/shares`, { username, role: nextRole });
-      setShares((old) =>
-        old.map((share) =>
-          share.username === username ? { ...share, role: nextRole } : share,
-        ),
-      );
+      setShares((old) => [
+        ...old.filter((share) => share.username !== username),
+        { username, role: nextRole },
+      ]);
     });
     setBusy(false);
   }
@@ -634,21 +635,21 @@ export function InicioPage() {
                       <Icon name="info" />
                       <p>
                         {dialog.node?.type === "folder"
-                          ? "El permiso se aplica también al contenido de la carpeta. Los archivos creados dentro pertenecen a su propietario."
-                          : "Los permisos heredados se gestionan desde la carpeta que los concede."}
+                          ? "El permiso se aplica también al contenido que no tenga uno propio. Los archivos creados dentro pertenecen a su propietario."
+                          : "Los cambios de permiso se aplican a este archivo."}
                       </p>
                     </div>
                     <div className="shares-heading">
-                      Accesos directos <span>{shares.length}</span>
+                      Personas con acceso <span>{peopleWithAccess.size}</span>
                     </div>
                     {sharesLoading ? (
                       <p role="status">Cargando accesos…</p>
-                    ) : shares.length === 0 ? (
+                    ) : peopleWithAccess.size === 0 ? (
                       <p className="no-shares">
-                        Aún no has compartido este elemento directamente.
+                        Todavía no hay personas con acceso.
                       </p>
                     ) : (
-                      shares.map((s) => (
+                      Array.from(peopleWithAccess.values()).map((s) => (
                         <div className="share-row" key={s.username}>
                           <span className="avatar" aria-hidden="true">
                             {s.username.slice(0, 1).toUpperCase()}
@@ -665,49 +666,34 @@ export function InicioPage() {
                             <option value="read">Solo lectura</option>
                             <option value="edit">Edición</option>
                           </select>
-                          <button
-                            type="button"
-                            className="icon-button danger"
-                            disabled={busy}
-                            aria-label={`Quitar acceso de ${s.username}`}
-                            title="Quitar acceso"
-                            onClick={() => {
-                              setBusy(true);
-                              void drive
-                                .action(async () => {
-                                  await api.delete(
-                                    `/drive/${dialog.node!.id}/shares/${encodeURIComponent(s.username)}`,
-                                  );
-                                  setShares((old) =>
-                                    old.filter(
-                                      (x) => x.username !== s.username,
-                                    ),
-                                  );
-                                })
-                                .finally(() => setBusy(false));
-                            }}
-                          >
-                            <Icon name="trash" />
-                          </button>
+                          {s.direct && (
+                            <button
+                              type="button"
+                              className="icon-button danger"
+                              disabled={busy}
+                              aria-label={`${inheritedShares.some((share) => share.username === s.username) ? "Restablecer permiso de" : "Quitar acceso de"} ${s.username}`}
+                              title={inheritedShares.some((share) => share.username === s.username) ? "Restablecer permiso" : "Quitar acceso"}
+                              onClick={() => {
+                                setBusy(true);
+                                void drive
+                                  .action(async () => {
+                                    await api.delete(
+                                      `/drive/${dialog.node!.id}/shares/${encodeURIComponent(s.username)}`,
+                                    );
+                                    setShares((old) =>
+                                      old.filter(
+                                        (x) => x.username !== s.username,
+                                      ),
+                                    );
+                                  })
+                                  .finally(() => setBusy(false));
+                              }}
+                            >
+                              <Icon name="trash" />
+                            </button>
+                          )}
                         </div>
                       ))
-                    )}
-                    {!sharesLoading && inheritedShares.length > 0 && (
-                      <>
-                        <div className="shares-heading">
-                          Accesos heredados <span>{inheritedShares.length}</span>
-                        </div>
-                        <ul className="inherited-shares">
-                          {inheritedShares.map((share) => (
-                            <li key={share.username}>
-                              <strong>{share.username}</strong>
-                              <span>
-                                {share.role === "edit" ? "Edición" : "Solo lectura"} · Desde «{share.sourceName}»
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
                     )}
                   </>
                 )}

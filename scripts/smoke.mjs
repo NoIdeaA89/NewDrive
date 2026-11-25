@@ -50,6 +50,13 @@ try {
   assert.equal(await (await request(`/drive/${file.id}/download`,luis)).text(),content);
   await request(`/drive/${folder.id}/shares`,ana,{method:'PUT',body:{username:'demo-luis',role:'edit'},status:204});
   assert.deepEqual((await nestedShares()).inheritedShares,inherited('edit'));
+  await request(`/drive/${nested.id}/shares`,ana,{method:'PUT',body:{username:'demo-luis',role:'read'},status:204});
+  assert.equal((await (await request(`/drive/${folder.id}`,luis)).json()).node.role,'edit');
+  assert.equal((await (await request(`/drive/${file.id}`,luis)).json()).node.role,'read');
+  await request(`/drive/${file.id}`,luis,{method:'PATCH',body:{name:'Bloqueado.txt'},status:403});
+  assert.deepEqual((await (await request(`/drive/${file.id}/shares`,ana)).json()).inheritedShares,
+    [{username:'demo-luis',role:'read',sourceId:nested.id,sourceName:nested.name}]);
+  await request(`/drive/${nested.id}/shares/demo-luis`,ana,{method:'DELETE',status:204});
   await request(`/drive/${file.id}`,luis,{method:'PATCH',body:{name:'renombrado.txt'}});
   const contributed = await create(luis,'Aporte','folder',nested.id);
   assert.equal(contributed.ownerId,folder.ownerId);

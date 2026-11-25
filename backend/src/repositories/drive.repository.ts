@@ -10,11 +10,11 @@ const fields = `n.id, n.owner_id AS "ownerId", n.parent_id AS "parentId", n.type
  n.name, n.status, n.size::float8 AS size, n.mime, n.s3_key AS "s3Key"`;
 const access = `CASE WHEN n.owner_id = $1 THEN 'owner' ELSE (
  WITH RECURSIVE ancestors AS (
-   SELECT id, parent_id FROM nodes WHERE id = n.id
-   UNION ALL SELECT p.id, p.parent_id FROM nodes p JOIN ancestors a ON p.id = a.parent_id
- ) SELECT CASE WHEN bool_or(s.role = 'edit') THEN 'edit'
-               WHEN count(*) > 0 THEN 'read' END
- FROM shares s JOIN ancestors a ON a.id = s.node_id WHERE s.user_id = $1
+   SELECT id, parent_id, 0 AS depth FROM nodes WHERE id = n.id
+   UNION ALL
+   SELECT p.id, p.parent_id, a.depth+1 FROM nodes p JOIN ancestors a ON p.id = a.parent_id
+ ) SELECT s.role FROM shares s JOIN ancestors a ON a.id = s.node_id
+ WHERE s.user_id = $1 ORDER BY a.depth LIMIT 1
  ) END`;
 export async function getNode(id: number, userId: number): Promise<DriveNode | undefined> {
   return (await query<DriveNode>(`SELECT ${fields}, ${access} AS role FROM nodes n
@@ -73,7 +73,7 @@ export async function getInheritedShares(id: number) {
     JOIN shares s ON s.node_id=a.id
     JOIN users u ON u.id=s.user_id
     WHERE a.depth > 0
-    ORDER BY u.username, (s.role='edit') DESC, a.depth
+    ORDER BY u.username, a.depth
   `,[id])).rows;
 }
 export async function removeShare(id: number, username: string) {

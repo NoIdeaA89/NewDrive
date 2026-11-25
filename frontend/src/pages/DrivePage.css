@@ -613,19 +613,6 @@ progress::-webkit-progress-value {
 .shares-heading span {
   color: #94a3b8;
 }
-.inherited-shares {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.inherited-shares li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  overflow-wrap: anywhere;
-}
 .share-row {
   display: flex;
   align-items: center;
