@@ -62,6 +62,18 @@ export async function rename(id: number,user: number,name: unknown) {
   await authorized(id,user,true); await repo.renameNode(id,validName(name));
   return authorized(id,user);
 }
+export async function move(id: number,user: number,parentId: number) {
+  const node = await authorized(id,user,true);
+  if (node.type !== 'file') throw new DriveError(400,'Solo se pueden mover archivos.');
+  if (node.status !== 'ready') throw new DriveError(409,'Solo se pueden mover archivos listos.');
+
+  const folder = await authorized(parentId,user,true);
+  if (folder.type !== 'folder') throw new DriveError(400,'El destino no es una carpeta.');
+  if (folder.ownerId !== node.ownerId) throw new DriveError(409,'No se puede mover un archivo a una carpeta de otro propietario.');
+  if (node.parentId === folder.id) return node;
+  if (!await repo.moveNode(id,folder.id)) throw new DriveError(404,'Archivo no encontrado.');
+  return authorized(id,user);
+}
 export async function download(id: number,user: number) {
   const node = await authorized(id,user);
   if (node.type !== 'file' || node.status !== 'ready' || !node.s3Key) throw new DriveError(409,'El archivo aún no está disponible.');

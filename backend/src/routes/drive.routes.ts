@@ -12,6 +12,7 @@ router.get('/',c.list);
 router.post('/',c.create);
 router.get('/:id',c.get);
 router.patch('/:id',c.rename);
+router.patch('/:id/move',c.move);
 router.delete('/:id',c.remove);
 router.put('/:id/content',(req,res,next) => {
   try { authorized(validId(req.params.id),res.locals.userId,true).then(() => next(),next); }

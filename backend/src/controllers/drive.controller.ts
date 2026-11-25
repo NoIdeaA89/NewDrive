@@ -19,6 +19,9 @@ export const upload = handle(async (req,res) => {
 });
 export const remove = handle(async (req,res) => { await drive.remove(drive.validId(req.params.id),res.locals.userId); res.sendStatus(204); });
 export const rename = handle(async (req,res) => { res.json({node:await drive.rename(drive.validId(req.params.id),res.locals.userId,req.body.name)}); });
+export const move = handle(async (req,res) => {
+  res.json({node:await drive.move(drive.validId(req.params.id),res.locals.userId,drive.validId(req.body.parentId))});
+});
 export const download = handle(async (req,res) => {
   const {node,object} = await drive.download(drive.validId(req.params.id),res.locals.userId);
   res.attachment(node.name); res.type(node.mime || 'application/octet-stream');

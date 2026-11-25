@@ -34,6 +34,10 @@ export async function insertNode(owner: number, parent: number | null, name: str
 export async function renameNode(id: number, name: string) {
   await query('UPDATE nodes SET name=$2 WHERE id=$1', [id,name]);
 }
+export async function moveNode(id: number, parentId: number) {
+  return (await query(`UPDATE nodes SET parent_id=$2
+    WHERE id=$1 AND type='file' AND status <> 'trashed' RETURNING id`,[id,parentId])).rowCount === 1;
+}
 export async function stageUpload(id: number, size: number, mime: string, key: string) {
   return (await query(`UPDATE nodes SET size=$2,mime=$3,s3_key=$4
     WHERE id=$1 AND status='pending' AND s3_key IS NULL RETURNING id`,[id,size,mime,key])).rowCount === 1;
