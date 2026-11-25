@@ -32,6 +32,9 @@ export function InicioPage() {
   const [shares, setShares] = useState<{ username: string; role: string }[]>(
     [],
   );
+  const [inheritedShares, setInheritedShares] = useState<
+    { username: string; role: "read" | "edit"; sourceName: string }[]
+  >([]);
   const [busy, setBusy] = useState(false);
   const [sharesLoading, setSharesLoading] = useState(false);
   const [transfersOpen, setTransfersOpen] = useState(true);
@@ -53,6 +56,7 @@ export function InicioPage() {
     setName(type === "rename" ? node?.name || "" : "");
     setRole("read");
     setShares([]);
+    setInheritedShares([]);
     setDialog({ type, node });
     if (type === "share" && node) {
       setSharesLoading(true);
@@ -60,6 +64,7 @@ export function InicioPage() {
         .action(async () => {
           const { data } = await api.get(`/drive/${node.id}/shares`);
           setShares(data.shares);
+          setInheritedShares(data.inheritedShares ?? []);
         })
         .finally(() => setSharesLoading(false));
     }
@@ -686,6 +691,23 @@ export function InicioPage() {
                           </button>
                         </div>
                       ))
+                    )}
+                    {!sharesLoading && inheritedShares.length > 0 && (
+                      <>
+                        <div className="shares-heading">
+                          Accesos heredados <span>{inheritedShares.length}</span>
+                        </div>
+                        <ul className="inherited-shares">
+                          {inheritedShares.map((share) => (
+                            <li key={share.username}>
+                              <strong>{share.username}</strong>
+                              <span>
+                                {share.role === "edit" ? "Edición" : "Solo lectura"} · Desde «{share.sourceName}»
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
                     )}
                   </>
                 )}

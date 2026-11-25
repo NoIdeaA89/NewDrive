@@ -59,6 +59,23 @@ export async function setShare(id: number, username: string, role: string) {
 export async function getShares(id: number) {
   return (await query(`SELECT u.username,s.role FROM shares s JOIN users u ON u.id=s.user_id WHERE node_id=$1 ORDER BY u.username`,[id])).rows;
 }
+export async function getInheritedShares(id: number) {
+  return (await query<{username: string; role: 'read' | 'edit'; sourceId: number; sourceName: string}>(`
+    WITH RECURSIVE ancestors AS (
+      SELECT id, parent_id, name, 0 AS depth FROM nodes WHERE id=$1
+      UNION ALL
+      SELECT p.id, p.parent_id, p.name, a.depth+1
+      FROM nodes p JOIN ancestors a ON p.id=a.parent_id
+    )
+    SELECT DISTINCT ON (u.username)
+      u.username, s.role, a.id AS "sourceId", a.name AS "sourceName"
+    FROM ancestors a
+    JOIN shares s ON s.node_id=a.id
+    JOIN users u ON u.id=s.user_id
+    WHERE a.depth > 0
+    ORDER BY u.username, (s.role='edit') DESC, a.depth
+  `,[id])).rows;
+}
 export async function removeShare(id: number, username: string) {
   await query('DELETE FROM shares WHERE node_id=$1 AND user_id=(SELECT id FROM users WHERE username=$2)',[id,username]);
 }

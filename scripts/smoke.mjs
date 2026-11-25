@@ -23,6 +23,10 @@ try {
   await request('/drive',ana,{method:'POST',body:{name:folder.name,type:'folder'},status:409});
   const nested = await create(ana,'Subcarpeta','folder',folder.id);
   await request(`/drive/${folder.id}/shares`,ana,{method:'PUT',body:{username:'demo-luis',role:'read'},status:204});
+  const nestedShares = async () => (await request(`/drive/${nested.id}/shares`,ana)).json();
+  const inherited = role => [{username:'demo-luis',role,sourceId:folder.id,sourceName:folder.name}];
+  assert.deepEqual(await nestedShares(),{shares:[],inheritedShares:inherited('read')});
+  await request(`/drive/${nested.id}/shares`,luis,{status:403});
   const shared = await (await request('/drive?shared=true',luis)).json();
   assert.ok(shared.nodes.some(n => n.id === folder.id));
   await request(`/drive?parentId=${folder.id}`,luis);
@@ -45,11 +49,13 @@ try {
   assert.ok(ready,'El worker debe subir a S3');
   assert.equal(await (await request(`/drive/${file.id}/download`,luis)).text(),content);
   await request(`/drive/${folder.id}/shares`,ana,{method:'PUT',body:{username:'demo-luis',role:'edit'},status:204});
+  assert.deepEqual((await nestedShares()).inheritedShares,inherited('edit'));
   await request(`/drive/${file.id}`,luis,{method:'PATCH',body:{name:'renombrado.txt'}});
   const contributed = await create(luis,'Aporte','folder',nested.id);
   assert.equal(contributed.ownerId,folder.ownerId);
   await request(`/drive/${contributed.id}`,luis,{method:'DELETE',status:204});
   await request(`/drive/${folder.id}/shares/demo-luis`,ana,{method:'DELETE',status:204});
+  assert.deepEqual((await nestedShares()).inheritedShares,[]);
   await request(`/drive/${file.id}/download`,luis,{status:404});
   const cancelled = await create(ana,'cancelado.txt','file',folder.id);
   await request(`/drive/${cancelled.id}`,ana,{method:'DELETE',status:204});

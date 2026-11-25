@@ -80,7 +80,9 @@ export async function download(id: number,user: number) {
   return {node, object:await s3.send(new GetObjectCommand({Bucket:BUCKET,Key:node.s3Key}))};
 }
 export async function shares(id: number,user: number) {
-  await authorized(id,user,false,true); return repo.getShares(id);
+  await authorized(id,user,false,true);
+  const [shares, inheritedShares] = await Promise.all([repo.getShares(id), repo.getInheritedShares(id)]);
+  return {shares, inheritedShares};
 }
 export async function share(id: number,user: number,username: unknown,role: unknown) {
   await authorized(id,user,false,true);
