@@ -28,6 +28,6 @@ export const download = handle(async (req,res) => {
   if (object.ContentLength !== undefined) res.setHeader('Content-Length',object.ContentLength);
   await pipeline(object.Body as Readable,res);
 });
-export const shares = handle(async (req,res) => { res.json({shares:await drive.shares(drive.validId(req.params.id),res.locals.userId)}); });
+export const shares = handle(async (req,res) => { res.json(await drive.shares(drive.validId(req.params.id),res.locals.userId)); });
 export const share = handle(async (req,res) => { await drive.share(drive.validId(req.params.id),res.locals.userId,req.body.username,req.body.role); res.sendStatus(204); });
 export const unshare = handle(async (req,res) => { await drive.unshare(drive.validId(req.params.id),res.locals.userId,String(req.params.username)); res.sendStatus(204); });

@@ -152,7 +152,7 @@ Todas estas rutas requieren `Authorization: Bearer <token>`.
 | PATCH | `/api/drive/:id` | Renombra con `{name}`. |
 | PATCH | `/api/drive/:id/move` | Mueve un archivo a una carpeta editable del mismo propietario con `{parentId}`. |
 | DELETE | `/api/drive/:id` | Elimina o cancela el elemento y sus descendientes. |
-| GET | `/api/drive/:id/shares` | Lista accesos directos; solo propietario. |
+| GET | `/api/drive/:id/shares` | Lista accesos directos y heredados para el propietario. |
 | PUT | `/api/drive/:id/shares` | Comparte o cambia acceso con `{username, role: "read" o "edit"}`. |
 | DELETE | `/api/drive/:id/shares/:username` | Revoca un acceso directo. |
 
