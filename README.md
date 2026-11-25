@@ -129,6 +129,7 @@ Abre http://localhost:5173 e inicia sesión con `demo-ana` / `DemoAna123!`
 o `demo-luis` / `DemoLuis123!`. También puedes registrar otras cuentas.
 
 - **Mis archivos** permite navegar carpetas, crear directorios y seleccionar varios archivos o arrastrarlos a la pantalla.
+- Puedes arrastrar un archivo listo a una carpeta para moverlo. El archivo y la carpeta deben pertenecer al mismo propietario y debes tener permiso de edición.
 - Cada archivo admite hasta 500 MiB. La lista de cargas muestra el progreso y permite cancelar durante la transferencia o mientras el worker lo procesa.
 - Una vez listo, puedes descargar el archivo, renombrarlo o eliminarlo. Eliminar una carpeta elimina también su contenido.
 - **Compartir** busca el nombre de usuario exacto y permite dar lectura o edición, cambiar el permiso y quitar el acceso. Solo el propietario administra los accesos.
@@ -149,6 +150,7 @@ Todas estas rutas requieren `Authorization: Bearer <token>`.
 | PUT | `/api/drive/:id/content` | Envía un archivo como multipart, campo `file`; responde 202. |
 | GET | `/api/drive/:id/download` | Descarga el contenido listo desde S3. |
 | PATCH | `/api/drive/:id` | Renombra con `{name}`. |
+| PATCH | `/api/drive/:id/move` | Mueve un archivo a una carpeta editable del mismo propietario con `{parentId}`. |
 | DELETE | `/api/drive/:id` | Elimina o cancela el elemento y sus descendientes. |
 | GET | `/api/drive/:id/shares` | Lista accesos directos; solo propietario. |
 | PUT | `/api/drive/:id/shares` | Comparte o cambia acceso con `{username, role: "read" o "edit"}`. |

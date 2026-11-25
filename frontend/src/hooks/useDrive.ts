@@ -13,11 +13,34 @@ export function errorMessage(error: unknown) {
 }
 export function useDrive() {
   const [nodes,setNodes] = useState<DriveNode[]>([]);
-  const [path,setPath] = useState<DriveNode[]>([]);
+  const [navigation,setNavigation] = useState<{paths: DriveNode[][]; index: number}>({paths:[[]],index:0});
   const [shared,setShared] = useState(false);
   const [error,setError] = useState('');
   const [loading,setLoading] = useState(true);
   const [transfers,setTransfers] = useState<Transfer[]>([]);
+  const path = navigation.paths[navigation.index] ?? [];
+  const navigatePath = useCallback((nextPath: DriveNode[]) => {
+    setNavigation(current => {
+      const currentPath = current.paths[current.index] ?? [];
+      if (currentPath.length === nextPath.length
+        && currentPath.every((node,index) => node.id === nextPath[index]?.id)) return current;
+      const paths = current.paths.slice(0,current.index + 1);
+      paths.push(nextPath);
+      return {paths,index:paths.length - 1};
+    });
+  },[]);
+  const goBack = useCallback(() => {
+    setNavigation(current => current.index > 0 ? {...current,index:current.index - 1} : current);
+  },[]);
+  const goForward = useCallback(() => {
+    setNavigation(current => current.index < current.paths.length - 1
+      ? {...current,index:current.index + 1}
+      : current);
+  },[]);
+  const setSharedView = useCallback((value: boolean) => {
+    setShared(value);
+    setNavigation({paths:[[]],index:0});
+  },[]);
   const current = path.at(-1);
   const parentId = current?.id ?? null;
   const requestVersion = useRef(0);
@@ -91,5 +114,10 @@ export function useDrive() {
     },2000);
     return () => clearInterval(timer);
   },[transfers]);
-  return {nodes,path,setPath,shared,setShared,error,setError,loading,transfers,upload,cancel,action,refresh,current,parentId};
+  return {
+    nodes,path,navigatePath,goBack,goForward,
+    canGoBack:navigation.index > 0,
+    canGoForward:navigation.index < navigation.paths.length - 1,
+    shared,setSharedView,error,setError,loading,transfers,upload,cancel,action,refresh,current,parentId,
+  };
 }

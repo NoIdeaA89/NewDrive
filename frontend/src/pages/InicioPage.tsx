@@ -8,6 +8,8 @@ import { Brand, Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
 import "./DrivePage.css";
 
+const DRIVE_FILE_DRAG_TYPE = "application/x-newdrive-file";
+
 function fileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`;
@@ -19,6 +21,8 @@ export function InicioPage() {
   const drive = useDrive();
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [draggedFile, setDraggedFile] = useState<DriveNode | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<number | null>(null);
   const [dialog, setDialog] = useState<{
     type: "folder" | "rename" | "share" | "delete";
     node?: DriveNode;
@@ -33,6 +37,14 @@ export function InicioPage() {
   const [transfersOpen, setTransfersOpen] = useState(true);
   const canWrite =
     drive.current?.role !== "read" && (!drive.shared || !!drive.parentId);
+  function canMoveFileTo(folder: DriveNode) {
+    return draggedFile?.type === "file"
+      && draggedFile.role !== "read"
+      && folder.type === "folder"
+      && folder.role !== "read"
+      && draggedFile.ownerId === folder.ownerId
+      && draggedFile.parentId !== folder.id;
+  }
   function open(
     type: "folder" | "rename" | "share" | "delete",
     node?: DriveNode,
@@ -135,8 +147,7 @@ export function InicioPage() {
               aria-current={!drive.shared ? "page" : undefined}
               className={!drive.shared ? "nav-active" : ""}
               onClick={() => {
-                drive.setShared(false);
-                drive.setPath([]);
+                drive.setSharedView(false);
               }}
             >
               <Icon name="folder" />
@@ -146,8 +157,7 @@ export function InicioPage() {
               aria-current={drive.shared ? "page" : undefined}
               className={drive.shared ? "nav-active" : ""}
               onClick={() => {
-                drive.setShared(true);
-                drive.setPath([]);
+                drive.setSharedView(true);
               }}
             >
               <Icon name="users" />
@@ -164,7 +174,7 @@ export function InicioPage() {
           className={`drive-content ${drive.transfers.length ? "has-transfers" : ""} ${dragging ? "dragging" : ""}`}
           onDragOver={(e) => {
             e.preventDefault();
-            if (canWrite) setDragging(true);
+            if (canWrite && !Array.from(e.dataTransfer.types).includes(DRIVE_FILE_DRAG_TYPE)) setDragging(true);
           }}
           onDragLeave={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node))
@@ -173,6 +183,7 @@ export function InicioPage() {
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
+            if (Array.from(e.dataTransfer.types).includes(DRIVE_FILE_DRAG_TYPE)) return;
             if (canWrite) {
               setTransfersOpen(true);
               void drive.upload(e.dataTransfer.files);
@@ -182,8 +193,28 @@ export function InicioPage() {
           <div className="drive-heading">
             <div>
               <nav className="breadcrumbs" aria-label="Ubicación">
+                <div className="breadcrumb-history" role="group" aria-label="Historial de carpetas">
+                  <button
+                    type="button"
+                    aria-label="Carpeta anterior"
+                    title="Carpeta anterior"
+                    disabled={!drive.canGoBack}
+                    onClick={drive.goBack}
+                  >
+                    <Icon name="chevron" className="history-back-icon" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Carpeta siguiente"
+                    title="Carpeta siguiente"
+                    disabled={!drive.canGoForward}
+                    onClick={drive.goForward}
+                  >
+                    <Icon name="chevron" />
+                  </button>
+                </div>
                 <Icon name={drive.shared ? "users" : "cloud"} />
-                <button onClick={() => drive.setPath([])}>
+                <button onClick={() => drive.navigatePath([])}>
                   {drive.shared ? "Compartidos" : "Mi unidad"}
                 </button>
                 {drive.path.map((node, i) => (
@@ -193,7 +224,7 @@ export function InicioPage() {
                       aria-current={
                         i === drive.path.length - 1 ? "location" : undefined
                       }
-                      onClick={() => drive.setPath(drive.path.slice(0, i + 1))}
+                      onClick={() => drive.navigatePath(drive.path.slice(0, i + 1))}
                     >
                       {node.name}
                     </button>
@@ -293,16 +324,51 @@ export function InicioPage() {
                 </thead>
                 <tbody>
                   {drive.nodes.map((node) => (
-                    <tr key={node.id}>
+                    <tr
+                      key={node.id}
+                      className={dropTargetId === node.id ? "drop-target" : ""}
+                      onDragOver={(e) => {
+                        if (!canMoveFileTo(node)) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        setDropTargetId(node.id);
+                      }}
+                      onDragLeave={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                          setDropTargetId(null);
+                        }
+                      }}
+                      onDrop={(e) => {
+                        if (!canMoveFileTo(node)) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const fileId = Number(e.dataTransfer.getData(DRIVE_FILE_DRAG_TYPE));
+                        if (draggedFile && fileId === draggedFile.id) {
+                          void drive.action(() => api.patch(`/drive/${fileId}/move`, {parentId:node.id}));
+                        }
+                        setDropTargetId(null);
+                      }}
+                    >
                       <td>
                         <button
                           className="file-name"
+                          draggable={canWrite && node.type === "file" && node.status === "ready" && node.role !== "read"}
+                          onDragStart={(e) => {
+                            if (node.type !== "file" || node.status !== "ready") return;
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData(DRIVE_FILE_DRAG_TYPE, String(node.id));
+                            setDraggedFile(node);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedFile(null);
+                            setDropTargetId(null);
+                          }}
                           disabled={
                             node.type === "file" && node.status !== "ready"
                           }
                           onClick={() =>
                             node.type === "folder"
-                              ? drive.setPath([...drive.path, node])
+                              ? drive.navigatePath([...drive.path, node])
                               : void download(node)
                           }
                         >

@@ -163,6 +163,28 @@
   width: 15px;
   height: 15px;
 }
+.breadcrumb-history {
+  display: flex;
+  gap: 2px;
+}
+.breadcrumbs .breadcrumb-history button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 5px;
+}
+.breadcrumbs .breadcrumb-history button:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+.breadcrumbs .breadcrumb-history button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.breadcrumbs .history-back-icon {
+  transform: rotate(180deg);
+}
 .drive-actions {
   display: flex;
   gap: 10px;
@@ -264,6 +286,11 @@
 .file-table tbody tr:hover {
   background: #fcfdff;
 }
+.file-table tbody tr.drop-target {
+  background: #eff5ff;
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
 .file-name {
   display: flex;
   align-items: center;
@@ -276,6 +303,12 @@
   border: 0;
   color: #0f172a;
   background: transparent;
+}
+.file-name[draggable="true"] {
+  cursor: grab;
+}
+.file-name[draggable="true"]:active {
+  cursor: grabbing;
 }
 .file-name:disabled {
   opacity: 1;
